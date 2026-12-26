@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bağımlılıkla Mücadele Soru Bankası</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#17302c;--soft:#5b706c;--line:#d7e1de;--main:#0f6b5c;--ok:#dff3e8;--okink:#0b5a3a;--no:#fbe3df;--noink:#9a2b1c}
+@media (prefers-color-scheme:dark){:root{--bg:#101917;--card:#182422;--ink:#e6efec;--soft:#9db0ab;--line:#2c3d39;--main:#2f9c88;--ok:#173f2f;--okink:#9be3c0;--no:#4a211b;--noink:#ffb9ac}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:820px;margin:auto;padding:0 16px}
+header{padding:28px 0 12px}
+h1{margin:0;font-size:1.7rem;line-height:1.2}
+header p{margin:6px 0 0;color:var(--soft)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1 1 240px;padding:11px 14px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn,.chip{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px}
+.chips{margin-top:10px}
+.chip{padding:5px 12px;font-size:.88rem;border-radius:20px}
+[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+#info{margin:16px 0 8px;color:var(--soft);font-size:.92rem}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+.tag{font-size:.8rem;color:var(--soft)}
+.q h2{margin:4px 0 12px;font-size:1.04rem;font-weight:600;white-space:pre-line}
+.opt{display:flex;gap:10px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:7px;padding:7px 10px}
+.opt b{min-width:1.2em}
+.test .opt:not(:disabled):hover{border-color:var(--main)}
+.opt:disabled{cursor:default;color:inherit;opacity:1}
+.opt.ok{background:var(--ok);color:var(--okink);font-weight:600}
+.opt.no{background:var(--no);color:var(--noink)}
+@media (max-width:600px){.bar{position:static}}
+@media print{.bar,#info{display:none}.q{break-inside:avoid}.opt.ok{text-decoration:underline}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Bağımlılık ve Bağımlılıkla Mücadele</h1>
+  <p id="sub"></p>
+</header>
+<div class="bar">
+  <div class="row">
+    <input id="search" type="search" placeholder="Soru veya şık ara" aria-label="Soru veya şık ara">
+    <button class="btn" id="mAns" aria-pressed="true">Cevaplı</button>
+    <button class="btn" id="mTest" aria-pressed="false">Test</button>
+    <button class="btn" id="reset" hidden>Sıfırla</button>
+  </div>
+  <div class="row chips" id="chips"></div>
+</div>
+<p id="info" aria-live="polite"></p>
+<main id="list"></main>
+</div>
+<script>
+const C={g:"Genel kavramlar",r:"Risk ve koruyucu faktörler",o:"Önleme ve mücadele",t:"Tütün",m:"Alkol ve madde",n:"Teknoloji",k:"Kumar"};
+// [konu, soru, şıklar, doğru şıkkın sırası (0 = a)]
+const Q=[
+["g","Bağımlılık hangi tanım ile en doğru şekilde açıklanır?",["Sadece keyif almak için yapılan bir davranış biçimi","Beyin yapısını ve işleyişini etkileyen kronik bir durum","Sosyal çevreye uyum sağlamak için öğrenilen davranış","İstendiğinde kolayca bırakılabilen bir uğraş","Kişinin hayatında geçici bir alışkanlık döngüsü"],1],
+["g","Aşağıdakilerden hangisi bağımlılıkla ilgili genel ilkelerden biri değildir?",["Bağımlılık tekrarlarla seyreder.","Bağımlılık bir beyin hastalığıdır.","Bağımlılık bir süreçtir.","Bağımlılık kısa sürede tamamen iyileşir.","Bağımlılık tedavisinde uzun süreli takip önemlidir."],3],
+["g","Bağımlılık süreci ile ilgili aşağıdaki ifadelerden hangisi yanlıştır?",["Bağımlılık ilerledikçe, madde kullanımı her geçen gün artar","Bağımlılık, başlangıçta meraktan kaynaklanan ve zamanla kontrol edilemeyen kısır döngüye dönüşen bir süreçtir","Bağımlılıklarda kişi kontrolün elinde olduğu yanılgısı içindedir","Bağımlılığın tedavisinde kişinin yakın çevresinin de dahil edildiği multidisipliner bir yaklaşım ve takip şarttır","Bağımlılıklar tedavi edildikten sonra tekrarlama olasılığı düşüktür"],4],
+["g","Bağımlılıkla ilgili aşağıdaki ifadelerden hangisi yanlıştır?",["Bağımlılığa yatkınlıkta tek bir gen sorumlu olmayıp birden fazla genin etkili olduğu düşünülmektedir","İkiz ve evlat edinme çalışmaları bağımlılıklarda genetik geçişin belirleyici olduğunu ortaya koymaktadır","Alkol bağımlısı bireylerin çocuklarında bağımlılık riski diğer bireylerin çocuklarına oranla 5 kat daha fazladır","Aile üyelerinden en az birinin bağımlılık davranışına sahip olması bağımlılık riskini artırır","Kadınlarda madde bağımlılığı riski erkeklere oranla daha fazladır"],4],
+["g","Craving kavramı bağımlılıkla ilgili olarak neyi ifade eder?",["Yoksunluk belirtilerini","Fiziksel bağımlılığın tamamen ortadan kalkmasını","Engellenemeyen arzu, yoğun istek ve dürtü hissini","Kontrol kaybı olmadan madde kullanımını","Tolerans gelişim sürecini"],2],
+["g","Bireyin aynı hazzı elde etmek için giderek artan miktarda madde alması kullanılan maddeye karşı tolerans geliştiğini gösterir.",["Yanlış","Doğru"],1],
+["g","Madde kullanımının bırakılması ya da azaltılmasından sonra fizyolojik ve psikolojik belirtilerin yaşanması durumuna ne ad verilir?",["İntoksikasyon","Relaps","Aşerme (Craving)","Yoksunluk","Tolerans"],3],
+["g","Yoksunluk belirtileri arasında aşağıdakilerden hangisi yer alır?",["Odaklanma gücünün artması","Enerji artışı","Artan motivasyon","Sosyal ilişkilerin gelişmesi","Huzursuzluk ve uykusuzluk"],4],
+["g","Damgalamayı azaltmak amacıyla psikiyatri tanı sınıflandırmalarında “Madde Bağımlılığı” tanısı yerine hangi tanımlama getirilmiştir?",["Madde kullanım bozukluğu","Maddeye duyarlılık hastalığı","Madde müptelalığı","Maddeye eğilim sendromu","Madde kötüye kullanımı"],0],
+["g","Madde kullanım bozukluğu nasıl tanımlanır?",["Yüksek dozda madde kullanımı","Kişinin sadece sosyal ilişkilerinde bozulma yaşaması","Kişinin bedensel, ruhsal ve toplumsal sorunlar yaşamasına rağmen madde kullanımını durduramaması","Kişinin kısa süreli madde kullanımı","Kişinin yalnızca bedensel rahatsızlık yaşaması"],2],
+["g","Madde kullanım bozukluğunun seyriyle ilgili aşağıdakilerden hangileri doğrudur?\nI. Tekrar etme (nüks) riski yüksektir.\nII. Uzun dönem madde kullanmamak hastalığı tamamen ortadan kaldırır.\nIII. Hastalığın doğası kroniktir.",["II ve III","Yalnız I","I ve III","I, II ve III","I ve II"],2],
+["g","Aşağıdaki seçeneklerden hangisi madde bağımlılığının tanı kriterlerinden değildir?",["Aile, okul veya iş hayatında sorumluluklarını yerine getiremeyecek ölçüde madde kullanma","Geçmişte başarısız bırakma girişimleri","Maddeyi bırakma motivasyonuna sahip olma","Zamanının çoğunu madde bulmak ve kullanmak için harcama","Tasarlanandan uzun süreli madde kullanma"],2],
+["g","Madde kullanım bozukluğu olan bireylerde en sık eşlik eden psikiyatrik bozukluklardan biri hangisidir?",["Bipolar bozukluk","Alkol kullanım bozukluğu","Fobi","Otizm","Şizofreni"],0],
+["g","Aşağıdakilerden hangisi kimyasal bağımlılıklar arasında yer almaz?",["Tütün","Kafein","Alkol","Opioidler","Sosyal medya"],4],
+
+["r","Aşağıdakilerden hangisi ergenlikte madde kullanımı riskini artıran faktörlerden değildir?",["Merak ve özenti","Madde kullanan arkadaş çevresi","Kimlik arayışı","Duygusal dalgalanma","Prefrontal korteksin gelişimini tamamlamış olması"],4],
+["r","Aşağıdakilerden hangisi bağımlılık davranışına yatkınlığı artıran kişilik faktörlerinden biri değildir?",["İçe dönük ve bağımlı kişilik yapısı","Zayıf iletişim becerisi","Hazzı erteleyememe","Yüksek benlik saygısı","Sosyopatiye eğilim"],3],
+["r","Aşağıdakilerden hangisi bağımlılık riskini artıran sosyokültürel faktörlerden biri değildir?",["Ekonomik sorunlar","Bağımlılık karşıtı tutum ve politikalar","Madde kullanımının sosyal kabulü","Maddenin kolay elde edilebildiği ortam","Göç etme"],1],
+["r","Aşağıdakilerden hangisi bağımlılıklarda bireysel koruyucu faktörler arasında yer almaz?",["Değişim için gayret etme","Okul yaşamını önemseme","Problemlerden kaçınma","Özyeterlilik","Toplumsal değerleri benimseme"],2],
+["r","Travma ile bağımlılık arasındaki ilişkide aşağıdaki durumlardan hangisi açıklama modellerinden biri değildir?",["Başa çıkma mekanizmalarının yetersizliği","Travmanın beyinde dopamin üretimini artırması","Travma sonrasında kişinin self-medikasyon yapması","Travmatik olay yaşayanların genetik yatkınlığa sahip olması","Travma öncesinde bireyin riskli ortamlara girmesi"],1],
+["r","Narkolog projesine göre bireylerin maddeye başlama nedenleri arasında en yaygın olan hangisidir?",["Genetik yatkınlık","Merak","Aile baskısı","İşsizlik","Zorlayıcı yaşam koşulları"],1],
+
+["o","Aşağıdakilerden hangisi evrensel önlemeye örnek olarak gösterilemez?",["Okullarda farkındalık programları","Narkorehber faaliyetleri","Kamu spotları","Madde kullanıcılarına tedavi sağlamak","Gençlik kampları"],3],
+["o","Türkiye'de bağımlılıkla mücadelede yerel düzeyde destek sunan kuruluş aşağıdakilerden hangisidir?",["WHO","UNODC","EUDA","INCB","Yerel yönetimler"],4],
+["o","Türkiye’nin uyuşturucuyla mücadelede veri toplamak için kurduğu birim aşağıdakilerden hangisidir?",["AMATEM","WHO","YEDAM","TUBİM","EUDA"],3],
+["o","Aşağıdakilerden hangisi önlemenin temel amaçlarından biridir?",["Madde bağımlılarının cezalandırılması","Madde kullanımını geciktirmek veya hiç başlamamasını sağlamak","Bağımlılara yalnızca psikolojik destek sunmak","Tedavi hizmetlerinin yaygınlaştırılması","Maddelerin kullanımını tamamen yasaklamak"],1],
+["o","Aşağıdakilerden hangisi seçici önlemenin özelliklerinden biridir?",["Madde ile hiç temas etmemiş bireyleri kapsar","Sadece psikolojik destek içerir","Erken müdahale odaklıdır","Sadece tedaviye odaklanır","Tüm topluma hitap eder"],2],
+["o","Bağımlılığın ilk belirtilerinin görüldüğü bireylerle çalışmayı amaçlayan önleme düzeyi aşağıdakilerden hangisidir?",["Klinik önleme","Seçici önleme","Toplumsal önleme","Yerinde önleme","Evrensel önleme"],0],
+["o","Aşağıdakilerden hangisi yerinde önleme kapsamında değerlendirilebilir?",["Risk bölgelerinde yapılan projeler","Vergi artışı politikaları","Rehabilitasyon hizmetleri","Toplum merkezlerinde seminerler","Kamu spotları"],0],
+["o","Bağımlılıkla mücadelede en etkili ve sürdürülebilir yöntem aşağıdakilerden hangisidir?",["Cezalandırma","Önleme ve farkındalık çalışmaları","Kullanıcılara danışmanlık","Yalnızca tıbbi tedavi","İnternetten bilgi edinme"],1],
+["o","Aşağıdakilerden hangisi “önleme” kavramının kapsamı içinde yer almaz?",["Toplumu bilinçlendirme çalışmaları yapmak","Koruyucu faktörleri güçlendirmek","Risk faktörlerini kontrol altına almak","Sağlıklı yaşam kültürünü yaygınlaştırmak","Bağımlı bireylere cezai yaptırım uygulamak"],4],
+["o","Aşağıdakilerden hangisi bağımlılıklardan korunmada çok boyutlu çözüm modeli içerisinde yer almaz?",["Hayatın anlamını bulma","Akademik başarıyı artırma","Başkalarının isteklerine her zaman “evet” deme","Uyku hijyenini sağlama, sağlıklı beslenme ve düzenli fiziksel aktivite","Bilinçli farkındalık kazanma"],2],
+
+["t","Tütün bağımlılığı hangi tanımla en doğru şekilde ifade edilir?",["Sadece gençlik döneminde görülen alışkanlık","Sosyal ortamlarda zaman zaman görülen geçici bir alışkanlık","Yalnızca nikotine karşı gelişen kısa süreli bir durum","Bırakma ve yeniden başlama döngüleriyle seyreden kronik bir beyin hastalığı","İrade eksikliği sonucu ortaya çıkan davranış biçimi"],3],
+["t","Aşağıdakilerden hangisi tütünle mücadelede “erişimi zorlaştırma” stratejisine örnektir?",["Tütün vergilerinin artırılması","Kamu spotları hazırlanması","Sigarayı bırakma poliklinikleri açılması","18 yaş altına satış yasağı","Nikotin bantlarının ücretsiz verilmesi"],3],
+["t","Nikotin yoksunluğu belirtilerinden hangisi tipik olarak görülmez?",["İştah artışı","Kolay öfkelenme","Tansiyon yükselmesi","Kas kasılmaları","Baş dönmesi"],3],
+["t","Alkol kullanım bozukluğu olan yetişkinlerde tütün kullanım oranı aşağıdakilerden hangisine yakındır?",["Her 4 yetişkinden 3’ü","Her 10 yetişkinden 1’i","Her 4 yetişkinden 1’i","Hiçbiri tütün kullanmaz","Her 2 yetişkinden 1’i"],0],
+["t","1200 kişiyi kapsayan çalışmada 13 yaşından önce sigaraya başlayanların bırakma ihtimali nasıldır?",["Bırakma ihtimali en düşük olarak belirlenmiştir","Erken başlama bırakmayı kolaylaştırır","Çalışma bu konuda anlamlı sonuç vermemiştir","Bırakma ihtimali en yüksek olarak belirlenmiştir","Bırakma ihtimali yaşa bağlı olmaksızın aynıdır"],0],
+["t","Sigara dumanında açıkça belirtilmiş maddeler arasında bulunmayan hangisidir?",["Kalsiyum oksit","Asetaldehid","Karbon monoksit","Arsenik","Metanol"],0],
+["t","Türkiye’de tütün ürünü kullanan kişi sayısı yaklaşık olarak kaçtır?",["18.000.000","50.000.000","3.000.000","5.000.000","30.000.000"],0],
+["t","Dünya genelinde sigara ile ilgili doğru bilgi aşağıdakilerden hangisidir?",["Sigara yalnızca nikotin içerir","Sigara bağımlılık yapıcı özelliği olmayan bir üründür","Sigara 7.000’den fazla kimyasal madde içerir","Sigara bağımlılığı toplumda çok nadir görülür","Sigara bağımlılığı davranışsal bağımlılıklardan biridir"],2],
+["t","Dünya Sağlık Örgütü’ne göre “tütün kullanım bozukluğu” tanısı için hangi koşul gereklidir?",["Haftada en az bir kez kullanımın bir yıl devam etmesi","Nikotin varlığının laboratuvarla doğrulanması","En az 6 ay düzenli kullanım öyküsü","En az bir aydır düzenli kullanım ve bazı klinik belirtilerin bulunması","Sadece psikolojik bağımlılığın mevcut olması"],3],
+["t","“Light” (hafif) sigaralarla ilgili doğru ifade hangisidir?",["Daha az zararlı olduğuna dair güvenilir bilimsel kanıt yoktur","Daha az nikotin içerdiği için sağlık riski ortadan kalkar","Yalnızca yaşlı yetişkinlere yönelik pazarlanır","İçeriğinde hiçbir kimyasal katkı maddesi yoktur","Bağımlılık yapma potansiyeli yoktur"],0],
+
+["m","Alkol kullanımının genç beyin üzerindeki etkilerinden biri aşağıdakilerden hangisidir?",["Beyin hacminin artmasına neden olur.","Nöronların çoğalmasını hızlandırır.","Riskli davranışlara yönelme eğilimini azaltır.","Dürtü kontrolünü güçlendirir.","Hafıza ve karar verme bölgelerinde dejenerasyon yapar."],4],
+["m","Aşağıdakilerden hangileri alkolün uyku üzerindeki etkilerindendir?\nI. Uykuya dalmayı kolaylaştırır.\nII. Derin uyku süresini artırır.\nIII. Uyku kalitesini bozar.",["I ve III","I ve II","I, II ve III","II ve III","Yalnız I"],0],
+["m","Esrarın bağımlılık yapan etkili maddesi aşağıdakilerden hangisidir?",["Kodein","Nikotin","LSD","Morfin","THC (Tetrahidrokanabinol)"],4],
+["m","Esrar kullanımının olumsuz etkileri arasında geri dönüşümsüz olabilen belirti hangisidir?",["Şüphe ve kuşku","Artan iştah","Denge bozukluğu","Aşırı mutluluk hali","Uyku hali"],0],
+["m","5237 sayılı Türk Ceza Kanunu’na göre esrar kullanmak hangi kapsamda değerlendirilir?",["Suç değildir.","Uyarı cezası ile sınırlıdır.","Yasaldır.","Sadece satmak suçtur.","Suçtur ve cezai yaptırımı vardır."],4],
+["m","Bonzai (sentetik kannabinoid) ile ilgili aşağıdaki ifadelerden hangileri doğrudur?\nI. Beyne doğrudan etki ettiği için hızlı bağımlılık yapar.\nII. Kalp ve böbrek yetmezliğine neden olabilir.\nIII. Etkisi uzun sürelidir.",["I ve II","II ve III","Yalnız III","I, II ve III","Yalnız I"],0],
+["m","Bonzai (sentetik kannabinoid) kullanımıyla ilgili olarak hangisi doğrudur?",["Etkisi yavaştır","Kullanımı tıbben serbesttir","Beklenmedik sağlık problemleri yaratabilir","Yalnızca solunum sistemi etkilenir","Bağımlılık yapmaz"],2],
+["m","Opioidler hakkında aşağıdakilerden hangisi doğrudur?",["Kafein türevleridir","Beyin üzerinde etkili değildir","Yüksek dozda koma ve ölüme neden olabilir","Bağımlılık yapmaz","Solunum hızını artırır"],2],
+["m","Opioidlerle ilgili aşağıdaki ifadelerden hangileri doğrudur?\nI. Eroin, morfin ve kodein opioid grubundadır.\nII. Yüksek dozda kullanımı koma ve ölüme neden olabilir.\nIII. Yoksunluk belirtileri kısa sürelidir.",["Yalnız I","I, II ve III","I ve II","Yalnız III","II ve III"],2],
+["m","Kokain kullanımında aşağıdakilerden hangisi uzun dönem etkilerinden biridir?",["Uyku ve iştah artışı","Cinsel istekte artış","Solunum kapasitesinde artış","Kalp hızında dengelenme","Beyin damarlarında hasar ve felç"],4],
+["m","Ekstazi kullanımının uzun vadeli etkilerinden biri aşağıdakilerden hangisidir?",["Keyif alma kapasitesinin artması","Stresle başa çıkmada dayanıklılığın artması","Uyku süresinin artması","Amotivasyonel sendrom gelişmesi","Fiziksel dayanıklılığın artması"],3],
+["m","Metamfetamin kullanımıyla ilgili aşağıdakilerden hangileri doğrudur?\nI. Şizofreni benzeri psikotik belirtiler oluşturabilir.\nII. Dişlerde geri dönüşsüz hasar meydana getirebilir.\nIII. Fiziksel bağımlılık yapmaz.",["I, II ve III","II ve III","Yalnız I","I ve II","Yalnız III"],3],
+
+["n","İnternet ile ilgili davranışsal bağımlılığın temel özelliği aşağıdakilerden hangisidir?",["İnterneti kısa süreli kullanma isteği","İnterneti yalnızca bilgi edinme amaçlı kullanma","İnternet kullanımının hiçbir sorun oluşturmaması","Sadece eğlence amaçlı internet kullanımı","İnterneti kullanmada irade kaybı ve onsuz yaşayamama"],4],
+["n","İnternet bağımlılığı kavramını ilk ortaya atan araştırmacılardan biri kimdir?",["Jean Piaget","Kimberly Young","Albert Bandura","Ivan Pavlov","Sigmund Freud"],1],
+["n","Young’a göre internet bağımlılığı tanı kriterleri arasında aşağıdakilerden hangisi yer alır?",["İnternet kullanımını azaltma girişimlerinin başarısız olması","İnterneti iş amaçlı kullanmak","Günlük internet kullanımının 10 dakikayı geçmesi","Sadece hafta sonları internet kullanmak","İnterneti yalnızca sosyal medya için kullanmak"],0],
+["n","Teknoloji bağımlılığının olumsuz etkilerinden biri aşağıdakilerden hangisidir?",["Akademik başarıda artış","Bedensel sağlıkta iyileşme","Sosyal ilişkilerin güçlenmesi","Daha kaliteli uyku düzeni","Sosyal izolasyon ve aile bağlarının zayıflaması"],4],
+["n","Teknoloji bağımlılığının risk faktörlerinden biri aşağıdakilerden hangisidir?",["Olumlu rol modellerin varlığı","Sosyal becerilerin gelişmiş olması","Sosyal destek ağlarının güçlü olması","Düşük ders başarısı","Okul dışı aktivitelerin fazla olması"],3],
+["n","Teknoloji bağımlılığı için risk faktörlerinden biri aşağıdakilerden hangisidir?",["Sağlam aile bağları","Güçlü öz denetim becerileri","Düzenli sosyal aktiviteler","Dürtüsellik ve içe kapanıklık","Yüksek akademik başarı"],3],
+["n","Sosyal medya bağımlılığının göstergelerinden biri aşağıdakilerden hangisidir?",["Sosyal medyayı yalnızca haber almak için kullanmak","Sosyal medyada hiç vakit geçirmemek","Sosyal medyayı duygu değişimi için kullanmak","Sosyal medya kullanımını tamamen gizlememek","Sosyal medyayı sadece iş amaçlı kullanmak"],2],
+["n","Sosyal medya bağımlılığının olumsuz sonuçlarından biri aşağıdakilerden hangisidir?",["Sosyal ilişkileri güçlendirme","Yeni bilgiler ve fikirler keşfetme","Erken öğrenme yetilerini geliştirme","Sosyal desteğe erişim","Siber zorbalığa maruz kalma"],4],
+["n","Mobil cihaz bağımlılığıyla ilgili aşağıdakilerden hangisi doğrudur?",["Beyinde ödül merkezini uyararak dopamin salgısını artırır","Kullanım süresi arttıkça bağımlılık riski azalır","Sosyal hayatı ve akademik yaşamı güçlendirir","Fiziksel ve zihinsel meşguliyet süresini azaltır","Gerçek hayattaki etkinliklerden daha fazla zevk alınmasına yol açar"],0],
+["n","Mobil cihaz bağımlılığında beyinde hangi mekanizma etkilenmektedir?",["İşitme merkezi","Motor kontrol merkezi","Görsel algı merkezi","Ödül merkezi","Uyku merkezi"],3],
+["n","Çevrim içi oyun bağımlılığında beyinde hangi kimyasalın salınımı bağımlılığı tetikleyebilir?",["Kortizol","Dopamin","Serotonin","Adrenalin","Melatonin"],1],
+["n","Çevrim içi cinsellik bağımlılığı aşağıdakilerden hangisini kapsamaz?",["Arkadaş ilişkilerine zarar vermesi","Teşhircilik, günübirlik cinsellik, para ile cinsellik","İş veya okul hayatını etkilemesi","Takıntılı şekilde devam eden cinsel davranışlar","Tamamen kimyasal bağımlılık olması"],4],
+
+["k","Kumarın en basit tanımı aşağıdakilerden hangisidir?",["Spor karşılaşmalarını izlerken duyulan heyecan","Arkadaşlarla birlikte vakit geçirme yöntemi","Eğlence amacıyla yapılan şans oyunları","Yalnızca kart oyunlarıyla oynanan bir etkinlik","Para veya değerli eşyaların, sonucu belirsiz bir olay üzerine bahis olarak ortaya konması"],4],
+["k","Kumar başlangıçta eğlence gibi görünürken zamanla bağımlılığa dönüşmesinin en önemli nedeni aşağıdakilerden hangisidir?",["Oyun çeşitliliğinin artması","Kazançların azalması","Kişilerin daha fazla boş zaman bulması","Sosyal çevrelerin kumarı desteklemesi","Kayıpların artmasına rağmen oynama isteğinin devam etmesi"],4],
+["k","Kumar bağımlılığı DSM-5’te hangi başlık altında sınıflandırılmıştır?",["Paranoid bozukluklar","Psikotik bozukluklar","Madde ile ilişkili bozukluklar ve bağımlılık bozuklukları","Anksiyete bozuklukları","Kişilik bozuklukları"],2],
+["k","Kumar bağımlılığı olan bir birey, sorunlardan kaçmak için oyun oynuyorsa bu davranış hangi bağımlılık özelliğini gösterir?",["Kontrol yanılsaması","Yalan söyleme","Kaçış davranışı","Peşine düşme","Tolerans"],2],
+["k","Kumar bağımlılığı sürecinde “kazanç dönemi”nden “kaybetme dönemi”ne geçişte bireyde hangi değişim gözlemlenir?",["Kumarın yalnızca sosyal ortamda oynanması","Bireyin ailesinden tamamen kopması","Kişinin artık hiç oyun oynamaması","Kayıpların kazançların önüne geçmeye başlaması","Bireyin artık heyecan aramaması"],3],
+["k","Bir öğrenci, ailesinden gizli şekilde kredi kartı bilgilerini kullanarak yasa dışı bahis oynuyorsa bu durum bağımlılığın hangi aşamasında olduğunu gösterir?",["Kumarın bireysel sınırları aşıp toplumsal bir güvenlik sorunu olduğu dönem","Hayata karşı tüm umudun yitirildiği çaresizlik dönemi","Aile ve işte sıkıntıların başladığı tükenmişlik dönemi","Kumarın eğlence amacıyla oynandığı dönem","Tek seferde ‘büyük vurgun’ inancıyla güçlenen kazanma dönemi"],2],
+["k","Aşağıdakilerden hangisi, ülkemizde Türk Ceza Kanunu’nun 228. maddesi uyarınca kumar ile ilgili yasal düzenlemelerden biri değildir?",["Kumar oynanması için yer ve imkân sağlamak, genel ahlaka karşı işlenen suçlar kapsamında değerlendirilir.","Kumar oynanması için yer ve imkân sağlayan kişi sadece uyarı cezası ile cezalandırılır; hapis cezası uygulanmaz.","Çocukların kumar oynaması için yer ve imkân sağlayan kişinin cezası, normal cezaya göre iki kat artırılır.","Kumar oynanması için yer ve imkân sağlayan kişi, 1 yıldan 3 yıla kadar hapis cezası ve 200 günden az olmamak üzere adli para cezası ile cezalandırılır.","Kumar oynatmak için oyun makineleri bulundurmak suçtur."],1],
+["k","Ülkemizde yasadışı bahis ve reklamlarını şikâyet etmek için aşağıdakilerden hangisine başvurmak en doğrusu olur?",["112 çağrı merkezine","444 79 75 numaralı danışma hattı","https://www.yesilay.org.tr/","https://www.ihbarweb.org.tr/","115 yeşilay danışma hattı"],3],
+["k","Aşağıdakilerden hangisi bir abinin kardeşinde kumar bağımlılığı gelişmemesi için kardeşine verebileceği tavsiyelerden biri değildir?",["Arkadaş grubunda kumar konuşuluyorsa, konuyu değiştir ya da ortamını değiştir.","Sosyal medyada bahis sitelerinin reklamını yapıp “kazandım, çok kolay” diyen influencer’lara inanma.","Online kumar sitelerine “şansımı denerim” diye girme.","Kumar mekânlarını “eğlence yeri” gibi pazarlasalar da, aslında cebini boşaltma merkezidir. Lütfen o tür mekanlardan uzak dur.","Bağımlı olmadığın sürece eğlence olsun diye kumar oynayabilirsin."],4],
+["k","Aşağıdakilerden hangisi kumarın yalnızca “bireysel bir zayıflık” olarak değil, “toplumsal bir sorun” olarak ele alınması gerektiğini en iyi açıklar?",["Kumarın yalnızca eğlence olarak görülmesi","Kumarın sadece bireysel maddi kayıplar doğurması","Kumar oynayanların sosyal ilişkilerinin gelişmesi","Kumarın aile bireyleriyle birlikte oynanması","Kumarın suç oranlarını ve toplumsal güvenliği etkilemesi"],4]
+];
+
+const $=id=>document.getElementById(id);
+const low=s=>s.toLocaleLowerCase("tr").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ").trim();
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const index=Q.map(q=>low(q[1]+" "+q[2].join(" ")));
+let cat="",test=false,picks={};
+
+function card(i){
+  const [c,text,opts,ans]=Q[i];
+  const box=el("article","q"+(test?" test":""));
+  box.append(el("div","tag",(i+1)+" · "+C[c]),el("h2","",text));
+  const picked=picks[i],open=!test||picked!==undefined;
+  opts.forEach((o,j)=>{
+    const b=el("button","opt");
+    b.type="button";
+    b.append(el("b","","abcde"[j]+"."),el("span","",o));
+    b.disabled=open;
+    if(open&&j===ans)b.classList.add("ok");
+    if(test&&picked===j&&j!==ans)b.classList.add("no");
+    b.onclick=()=>{picks[i]=j;box.replaceWith(card(i));info()};
+    box.append(b);
+  });
+  return box;
+}
+let shown=0;
+function info(){
+  const k=Object.keys(picks),ok=k.filter(i=>picks[i]===Q[i][3]).length;
+  $("info").textContent=shown?shown+" soru gösteriliyor"+(test?" · "+ok+" doğru, "+(k.length-ok)+" yanlış":""):"Eşleşen soru yok. Daha kısa bir ifade dene.";
+}
+function render(){
+  const s=low($("search").value),f=document.createDocumentFragment();
+  shown=0;
+  Q.forEach((q,i)=>{if((!cat||q[0]===cat)&&index[i].includes(s)){f.append(card(i));shown++}});
+  $("list").replaceChildren(f);
+  info();
+}
+function mode(t){
+  test=t;
+  $("mAns").setAttribute("aria-pressed",!t);
+  $("mTest").setAttribute("aria-pressed",t);
+  $("reset").hidden=!t;
+  render();
+}
+[["","Tümü"],...Object.entries(C)].forEach(([k,name])=>{
+  const n=k?Q.filter(q=>q[0]===k).length:Q.length;
+  const b=el("button","chip",name+" ("+n+")");
+  b.type="button";
+  b.setAttribute("aria-pressed",k===cat);
+  b.onclick=()=>{cat=k;[...$("chips").children].forEach(x=>x.setAttribute("aria-pressed",x===b));render()};
+  $("chips").append(b);
+});
+$("sub").textContent=Q.length+" soru, 7 konu. Şıkların sırası değişebilir, harfe değil cevabın metnine bak.";
+$("search").oninput=render;
+$("mAns").onclick=()=>mode(false);
+$("mTest").onclick=()=>mode(true);
+$("reset").onclick=()=>{picks={};render()};
+render();
+</script>
+</body>
+</html>
